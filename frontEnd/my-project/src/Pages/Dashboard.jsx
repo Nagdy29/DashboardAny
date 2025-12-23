@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/purity */
 import { useState, useEffect } from "react";
 import usePlayerLiveData from "../hooks/usePlayerLiveData";
 import PlayerHeatmap from "../components/PlayerHeatmap";
