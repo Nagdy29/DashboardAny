@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+/* Scrollbar thin + hidden by default */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.scrollbar-thumb-transparent {
+  scrollbar-color: transparent transparent;
+}
+
+.scrollbar-thumb-cyan-500 {
+  scrollbar-color: #06b6d4 transparent;
+}
+
+.scrollbar-track-transparent {
+  background: transparent;
+}
+
+/* For webkit browsers */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 3px;
+}
+
+.scrollbar-thin:hover::-webkit-scrollbar-thumb {
+  background-color: #06b6d4;
+}

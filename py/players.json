@@ -1,0 +1,17 @@
+{
+  "sensor_001": { "number": 1, "age": 25, "width": 60, "height": 175, "weight": 70 },
+  "sensor_002": { "number": 2, "age": 26, "width": 62, "height": 178, "weight": 72 },
+  "sensor_003": { "number": 3, "age": 24, "width": 61, "height": 174, "weight": 68 },
+  "sensor_004": { "number": 4, "age": 27, "width": 63, "height": 180, "weight": 75 },
+  "sensor_005": { "number": 5, "age": 25, "width": 60, "height": 176, "weight": 70 },
+  "sensor_006": { "number": 6, "age": 28, "width": 64, "height": 179, "weight": 74 },
+  "sensor_007": { "number": 7, "age": 26, "width": 62, "height": 177, "weight": 72 },
+  "sensor_008": { "number": 8, "age": 27, "width": 63, "height": 178, "weight": 73 },
+  "sensor_009": { "number": 9, "age": 24, "width": 61, "height": 175, "weight": 69 },
+  "sensor_010": { "number": 10, "age": 25, "width": 60, "height": 176, "weight": 71 },
+  "sensor_011": { "number": 11, "age": 26, "width": 62, "height": 177, "weight": 72 },
+  "sensor_012": { "number": 12, "age": 27, "width": 63, "height": 179, "weight": 74 },
+  "sensor_013": { "number": 13, "age": 24, "width": 61, "height": 174, "weight": 68 },
+  "sensor_014": { "number": 14, "age": 25, "width": 60, "height": 175, "weight": 70 },
+  "sensor_015": { "number": 15, "age": 28, "width": 64, "height": 180, "weight": 75 }
+}
