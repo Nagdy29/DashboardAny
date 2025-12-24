@@ -45,8 +45,8 @@ export default function Dashboard() {
   const hrFull = calcStats(history, "heartRate");
   const hr5    = calcStats(last5MinData, "heartRate");
 
-  const start = history?.[0]?.timestamp;
-  const labels = history?.map(h => Math.floor((new Date(h.timestamp)-new Date(start))/60000));
+ const labels = history?.map(h => h.matchTimer);
+
 
   if (!selected) return <div>Loading...</div>;
 

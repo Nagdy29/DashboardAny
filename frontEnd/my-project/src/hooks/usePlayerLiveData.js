@@ -30,7 +30,10 @@ export default function usePlayerLiveData(playerId, url = "ws://127.0.0.1:8765")
             const nowMs = new Date(data.timestamp).getTime();
             const newEntry = {
               timestamp: new Date(data.timestamp),
+              matchTimer: data.match_timer, // ✅ ده الجديد
               speed: data.speed?.current || 0,
+                match_timer: data.match_timer,
+
               acceleration: data.acceleration?.current || 0,
               heartRate: data.heart_rate?.current || 0,
               heatmap_update: data.heatmap_update
