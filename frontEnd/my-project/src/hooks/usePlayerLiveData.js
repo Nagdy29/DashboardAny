@@ -1,10 +1,14 @@
 // usePlayerLiveData.js
 import { useEffect, useState, useRef } from "react";
 
-export default function usePlayerLiveData(playerId, url = "ws://127.0.0.1:8765") {
+export default function usePlayerLiveData(
+  playerId,
+  url = "ws://127.0.0.1:8765"
+) {
   const [history, setHistory] = useState([]);
   const wsRef = useRef(null);
   const retryTimeout = useRef(null);
+  const lastPushRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -12,50 +16,46 @@ export default function usePlayerLiveData(playerId, url = "ws://127.0.0.1:8765")
     const connect = () => {
       if (!active) return;
 
-      console.log("Trying to connect to WebSocket at", url);
       wsRef.current = new WebSocket(url);
-
-      wsRef.current.onopen = () => console.log("Connected to WebSocket");
 
       wsRef.current.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
+          if (data.player_id.toString() !== playerId?.toString()) return;
 
-          // تأكد من مطابقة الـ player_id كـ string
-          if (data.player_id.toString() !== playerId.toString()) return;
+          const now = Date.now();
 
-          console.log("WS message received:", data);
+          // ⏱ تحديث كل 3 ثواني
+          if (now - lastPushRef.current < 3000) return;
+          lastPushRef.current = now;
 
           setHistory(prev => {
-            const nowMs = new Date(data.timestamp).getTime();
-            const newEntry = {
+            const entry = {
               timestamp: new Date(data.timestamp),
-              matchTimer: data.match_timer, // ✅ ده الجديد
+              matchTimer: data.match_timer, // ⬅ من الباك
               speed: data.speed?.current || 0,
-                match_timer: data.match_timer,
-
               acceleration: data.acceleration?.current || 0,
               heartRate: data.heart_rate?.current || 0,
-              heatmap_update: data.heatmap_update
+              heatmap_update: data.heatmap_update,
             };
 
-            const newHistory = [...prev, newEntry];
+            const updated = [...prev, entry];
 
-            // فلترة آخر 3 دقائق
-            const cutoffMs = nowMs - 3 * 60 * 1000;
-            return newHistory.filter(h => h.timestamp.getTime() >= cutoffMs);
+            // آخر 3 دقائق
+            const cutoff = now - 3 * 60 * 1000;
+            return updated.filter(
+              h => h.timestamp.getTime() >= cutoff
+            );
           });
+
         } catch (e) {
-          console.error("Invalid WS data", e);
+          console.error("WS parse error", e);
         }
       };
 
-      wsRef.current.onclose = (e) => {
-        console.log("WebSocket closed", e);
+      wsRef.current.onclose = () => {
         retryTimeout.current = setTimeout(connect, 2000);
       };
-
-      wsRef.current.onerror = (err) => console.error("WS error", err);
     };
 
     connect();

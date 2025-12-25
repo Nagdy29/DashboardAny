@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 const STADIUM_WIDTH = 60;
 const STADIUM_HEIGHT = 100;
 
-export default function PlayerHeatmap({ history, width = 300, height = 500 }) {
+export default function PlayerHeatmap({ history, width = 500, height = 850  }) {
   const canvasRef = useRef(null);
   const [heatmap, setHeatmap] = useState({});
   const [imgLoaded, setImgLoaded] = useState(false);

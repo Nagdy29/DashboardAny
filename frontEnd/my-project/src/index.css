@@ -32,3 +32,7 @@
 .scrollbar-thin:hover::-webkit-scrollbar-thumb {
   background-color: #06b6d4;
 }
+
+body {
+  @apply bg-gray-900 text-white;
+}

@@ -8,7 +8,7 @@ import playersJSON from "../players.json";
 export default function Dashboard() {
   const [team, setTeam] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false); // مقفل افتراضياً
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     const t = Object.keys(playersJSON).map(key => ({
@@ -16,7 +16,8 @@ export default function Dashboard() {
       name: playersJSON[key].name,
       number: playersJSON[key].number,
       position: playersJSON[key].position || "N/A",
-      image: playersJSON[key].img_url
+      image: playersJSON[key].img_url,
+      power: playersJSON[key].power || 70, // افتراضي 70%
     }));
     setTeam(t);
     setSelected(t[0]);
@@ -34,7 +35,9 @@ export default function Dashboard() {
     };
   };
 
-  const last5MinData = history?.filter(h => Date.now() - new Date(h.timestamp).getTime() <= 5*60*1000);
+  const last5MinData = history?.filter(
+    h => Date.now() - new Date(h.timestamp).getTime() <= 5 * 60 * 1000
+  );
 
   const speedFull = calcStats(history, "speed");
   const speed5    = calcStats(last5MinData, "speed");
@@ -45,38 +48,52 @@ export default function Dashboard() {
   const hrFull = calcStats(history, "heartRate");
   const hr5    = calcStats(last5MinData, "heartRate");
 
- const labels = history?.map(h => h.matchTimer);
-
+  // time axis كل 3 ثواني
+  const labels = history?.map((_, i) => i * 3);
 
   if (!selected) return <div>Loading...</div>;
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex flex-col lg:flex-row">
-
-      {/* Sidebar */}
-      <div className={`bg-gray-800 text-white h-screen p-2 ${sidebarOpen ? "w-56" : "w-24"} transition-all relative`}>
-        <button 
-          onClick={()=>setSidebarOpen(!sidebarOpen)} 
-          className="absolute top-2 right-2 bg-cyan-600 px-2 py-1 rounded text-xs z-10"
+    <div className="min-h-screen bg-gray-900 text-white flex">
+      {/* SIDEBAR */}
+      <div
+        className={`bg-gray-800 h-full p-2 transition-all duration-300
+        ${sidebarOpen ? "w-56" : "w-20"} relative`}
+      >
+        <button
+          onClick={() => setSidebarOpen(!sidebarOpen)}
+          className="absolute top-2 right-2 bg-cyan-600 px-2 py-1 rounded text-xs"
         >
           {sidebarOpen ? "<<" : ">>"}
         </button>
 
-        <div className="overflow-y-auto mt-10 flex flex-col gap-2 h-[calc(100vh-2.5rem)] pr-1
-                        scrollbar-thin scrollbar-thumb-transparent hover:scrollbar-thumb-cyan-500 scrollbar-track-transparent
-                        transition-all duration-200">
+        <div className="mt-10 flex flex-col gap-2 overflow-y-auto">
           {team.map(player => (
-            <div 
-              key={player.id} 
-              onClick={()=>setSelected(player)} 
-              className={`flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-cyan-600 ${player.id === selected.id ? "bg-cyan-700" : ""}`}
-              title={!sidebarOpen ? player.name : ""} // tooltip لما Sidebar مقفول
+            <div
+              key={player.id}
+              onClick={() => setSelected(player)}
+              className={`flex items-center gap-2 p-2 rounded cursor-pointer
+                hover:bg-cyan-600
+                ${player.id === selected.id ? "bg-cyan-700" : ""}`}
             >
-              <img src={player.image} alt={player.name} className="w-12 h-12 rounded-full border-2 border-cyan-400" />
+              <img
+                src={player.image}
+                alt={player.name}
+                className="w-12 h-12 rounded-full border-2 border-cyan-400"
+              />
               {sidebarOpen && (
-                <div className="flex flex-col text-xs">
-                  <span className="font-bold">{player.name}</span>
-                  <span>#{player.number} - {player.position}</span>
+                <div className="text-xs flex-1">
+                  <div className="font-bold">{player.name}</div>
+                  <div className="text-gray-400">
+                    #{player.number} - {player.position}
+                  </div>
+                  {/* POWER BAR */}
+                  <div className="mt-1 w-full bg-gray-700 h-2 rounded overflow-hidden">
+                    <div
+                      className="h-full rounded transition-all duration-500 bg-cyan-500"
+                      style={{ width: `${player.power}%` }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -84,44 +101,57 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className={`flex-1 p-4 transition-all ${sidebarOpen ? "ml-56" : "ml-24"}`}>
-        <div className="flex flex-col lg:flex-row gap-10 justify-center">
+      {/* MAIN CONTENT */}
+      <div
+        className={`flex-1 p-4 transition-all duration-300
+        ${sidebarOpen ? "ml-6" : "ml-8"}`}
+      >
+        {/* GRID LAYOUT */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-11 w-full">
 
-          {/* STATS */}
-          <div className="flex flex-col gap-4">
-            <div className="bg-gray-800 p-3 rounded flex flex-col gap-2">
+          {/* STATS COLUMN */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+
+            {/* PLAYER CARD */}
+            <div className="bg-gray-800 p-3 rounded">
               <div className="flex items-center gap-3">
-                <img src={selected.image} className="w-12 h-12 rounded-full border-2 border-cyan-400" />
+                <img
+                  src={selected.image}
+                  className="w-12 h-12 rounded-full border-2 border-cyan-400"
+                />
                 <div className="flex-1 text-xs">
                   <div className="font-bold">{selected.name}</div>
-                  <div className="text-gray-400">#{selected.number} - {selected.position}</div>
+                  <div className="text-gray-400">
+                    #{selected.number} - {selected.position}
+                  </div>
+                  {/* POWER BAR */}
+                  <div className="mt-1 w-full bg-gray-700 h-2 rounded overflow-hidden">
+                    <div
+                      className="h-full rounded transition-all duration-500 bg-cyan-500"
+                      style={{ width: `${selected.power}%` }}
+                    />
+                  </div>
                 </div>
-                <button className="bg-cyan-600 hover:bg-sky-400 px-3 py-1 rounded text-xs">
+                <button className="bg-cyan-600 px-3 py-1 rounded text-xs">
                   FULL MATCH
                 </button>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-gray-400">POWER</span>
-                <div className="flex-1 bg-gray-700 h-2 rounded">
-                  <div className="bg-sky-600 h-2 rounded transition-all duration-700" style={{ width: "70%" }} />
-                </div>
-                <span className="text-[10px]">70%</span>
-              </div>
             </div>
 
+            {/* CHARTS */}
             <StatBlock
               title="Speed (km/h)"
-              data={history?.map(h=>h.speed)}
+              data={history?.map(h => Math.max(0, h.speed))}
               labels={labels}
               color="#3b82f6"
               full={speedFull}
               last={speed5}
+              noNegative={true}
             />
 
             <StatBlock
               title="Acceleration"
-              data={history?.map(h=>h.acceleration)}
+              data={history?.map(h => h.acceleration)}
               labels={labels}
               color="#22c55e"
               full={accFull}
@@ -130,17 +160,18 @@ export default function Dashboard() {
 
             <StatBlock
               title="Heart Rate"
-              data={history?.map(h=>h.heartRate)}
+              data={history?.map(h => Math.max(0, h.heartRate))}
               labels={labels}
               color="#ef4444"
               full={hrFull}
               last={hr5}
+              noNegative={true}
             />
           </div>
 
-          {/* HEATMAP */}
-          <div className="mt-20">
-            <PlayerHeatmap history={history} />
+          {/* HEATMAP COLUMN */}
+          <div className="lg:col-span-7 flex justify-end items-start mt-4 lg:mt-2">
+            <PlayerHeatmap history={history} height={800} />
           </div>
 
         </div>

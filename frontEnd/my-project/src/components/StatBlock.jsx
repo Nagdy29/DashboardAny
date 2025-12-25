@@ -1,10 +1,46 @@
 // StatBlock.jsx
 import { Line } from "react-chartjs-2";
-import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip } from "chart.js";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Tooltip,
+} from "chart.js";
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Tooltip
+);
 
-export default function StatBlock({ title, data, labels, color, full, last }) {
+// تحويل الثواني → mm:ss
+const formatTime = (sec) => {
+  if (!sec && sec !== 0) return "";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+};
+
+export default function StatBlock({
+  title,
+  data = [],
+  labels = [],
+  color,
+  full,
+  last,
+  noNegative = false,
+}) {
+  const MAX_POINTS = 36;
+  const slicedData = data.slice(-MAX_POINTS);
+  const slicedLabels = labels.slice(-MAX_POINTS);
+
+  const fixedData = noNegative
+    ? slicedData.map(v => Math.max(0, v))
+    : slicedData;
 
   const maxAbs = Math.max(
     Math.abs(full.max),
@@ -14,83 +50,109 @@ export default function StatBlock({ title, data, labels, color, full, last }) {
     1
   );
 
-  const calcBar = (val) => {
-    const width = (Math.abs(val) / maxAbs) * 50; // 50% لكل جانب
-    return {
-      width: `${width}%`,
-      side: val >= 0 ? "left" : "right",
-    };
-  };
+  const calcWidth = (val) =>
+    `${(Math.abs(val) / maxAbs) * 100}%`;
+
+  const isAcceleration = title.toLowerCase().includes("acceleration");
 
   return (
-    <div className="bg-gray-800 p-1 rounded shadow-lg lg:px-32    ">
-      <h3 className="text-sm font-bold mb-1">{title}</h3>
+    <div className="bg-gray-800 p-3 rounded-xl shadow-lg w-full md:w-[750px]">
+      <h3 className="text-sm font-bold mb-2">{title}</h3>
 
-      {/* Line chart */}
-      <Line
-        data={{
-          labels,
-          datasets: [{
-            data,
-            borderColor: color,
-            tension: 0.3,
-            pointRadius: 2, // نقاط صغيرة
-            pointHoverRadius: 4,
-            pointBackgroundColor: color,
-            segment: {
-              borderColor: ctx => ctx.p0.parsed.y < 0 && ctx.p1.parsed.y < 0 ? "#ef4444" : color
-            }
-          }]
-        }}
-        options={{
-          plugins: { legend: { display: false } },
-          elements: { point: { radius: 2 } },
-          scales: {
-            x: { ticks: { font: { size: 12 } } },
-            y: { ticks: { font: { size: 8 } } }
-          }
-        }}
-        height={90}
-      />
+      {/* LINE CHART مع نقاط */}
+      <div className="w-full h-[90px]">
+        <Line
+          data={{
+            labels: slicedLabels,
+            datasets: [
+              {
+                data: fixedData,
+                borderColor: color,
+                tension: 0.35,
+                pointRadius: 3, // حجم النقاط
+                pointHoverRadius: 5,
+                showLine: true,  // الخط موجود
+                backgroundColor: color,
+                borderWidth: 2,
+              },
+            ],
+          }}
+          options={{
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+            },
+            scales: {
+              x: {
+                ticks: {
+                  color: "#9ca3af",
+                  maxRotation: 0,
+                  autoSkip: false,
+                  callback: (_, i) =>
+                    i % 6 === 0 ? formatTime(slicedLabels[i]) : "",
+                },
+                grid: { display: false },
+              },
+              y: {
+                beginAtZero: noNegative,
+                ticks: {
+                  color: "#9ca3af",
+                  font: { size: 10 },
+                  callback: (v) => v.toFixed(1),
+                },
+                grid: {
+                  color: "rgba(255,255,255,0.05)",
+                },
+              },
+            },
+          }}
+        />
+      </div>
 
-      {/* Mini bars FULL / LAST */}
-      <div className="mt-2">
-        {["max","avg","min"].map(k => {
-          const fullB = calcBar(full[k]);
-          const lastB = calcBar(last[k]);
-          return (
-            <div key={k} className="flex items-center gap-2 text-[10px]">
-              <span className="w-8 uppercase">{k}</span>
+      {/* BARS */}
+      <div className="mt-3 grid grid-cols-3 gap-4 text-[11px]">
+        {["max", "avg", "min"].map((k) => (
+          <div key={k} className="space-y-2">
+            <div className="text-center text-gray-400 uppercase text-[10px]">
+              {k}
+            </div>
 
-              <div className="relative flex-1 h-2 bg-gray-700 rounded overflow-hidden">
-                {/* ZERO line */}
-                <div className="absolute left-1/2 top-0 w-[1px] h-full bg-gray-400" />
-
-                {/* Full match */}
+            {/* FULL */}
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-gray-400">FULL</span>
+                <span>{full[k]}</span>
+              </div>
+              <div className="h-2 bg-gray-700 rounded overflow-hidden">
                 <div
-                  className="absolute top-0 h-full transition-all duration-700 opacity-30 rounded"
+                  className="h-full rounded transition-all duration-500"
                   style={{
+                    width: calcWidth(full[k]),
                     backgroundColor: color,
-                    width: fullB.width,
-                    [fullB.side]: "60%",
-                  }}
-                />
-
-                {/* Last 5 min */}
-                <div
-                  className="absolute top-0 h-full transition-all duration-700 rounded"
-                  style={{
-                    backgroundColor: color,
-                    width: lastB.width,
-                    [lastB.side]: "50%",
+                    opacity: isAcceleration ? 0.35 : 0.35,
                   }}
                 />
               </div>
-
-              <span className="w-10 text-right">{last[k]}</span>
             </div>
-          )
-        })}
+
+            {/* LAST */}
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-gray-400">LAST</span>
+                <span>{last[k]}</span>
+              </div>
+              <div className="h-2 bg-gray-700 rounded overflow-hidden">
+                <div
+                  className="h-full rounded transition-all duration-500"
+                  style={{
+                    width: calcWidth(last[k]),
+                    backgroundColor: color,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
