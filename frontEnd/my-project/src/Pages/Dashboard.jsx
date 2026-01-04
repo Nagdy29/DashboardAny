@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/purity */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import usePlayerLiveData from "../hooks/usePlayerLiveData";
 import PlayerHeatmap from "../components/PlayerHeatmap";
 import StatBlock from "../components/StatBlock";
@@ -8,7 +8,7 @@ import playersJSON from "../players.json";
 export default function Dashboard() {
   const [team, setTeam] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
     const t = Object.keys(playersJSON).map(key => ({
@@ -17,7 +17,7 @@ export default function Dashboard() {
       number: playersJSON[key].number,
       position: playersJSON[key].position || "N/A",
       image: playersJSON[key].img_url,
-      power: playersJSON[key].power || 70, // افتراضي 70%
+      power: playersJSON[key].power || 70,
     }));
     setTeam(t);
     setSelected(t[0]);
@@ -48,26 +48,30 @@ export default function Dashboard() {
   const hrFull = calcStats(history, "heartRate");
   const hr5    = calcStats(last5MinData, "heartRate");
 
-  // time axis كل 3 ثواني
-  const labels = history?.map((_, i) => i * 3);
+  // Chart data آخر 36 نقطة
+  const MAX_POINTS = 36;
+
+  const speedData = useMemo(() => history.slice(-MAX_POINTS).map(h => Math.max(0, h.speed)), [history]);
+  const accData   = useMemo(() => history.slice(-MAX_POINTS).map(h => h.acceleration), [history]);
+  const hrData    = useMemo(() => history.slice(-MAX_POINTS).map(h => Math.max(0, h.heartRate)), [history]);
+  const labels    = useMemo(() => history.slice(-MAX_POINTS).map(h => h.matchTimer), [history]);
 
   if (!selected) return <div>Loading...</div>;
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex">
+
       {/* SIDEBAR */}
-      <div
-        className={`bg-gray-800 h-full p-2 transition-all duration-300
-        ${sidebarOpen ? "w-56" : "w-20"} relative`}
-      >
+      <div className={`bg-gray-800 h-screen p-2 transition-all duration-300
+          ${sidebarOpen ? "w-56" : "w-20"} flex flex-col relative`}>
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="absolute top-2 right-2 bg-cyan-600 px-2 py-1 rounded text-xs"
+          className="absolute top-2 right-2 bg-cyan-600 px-2 py-1 rounded text-xs z-10"
         >
           {sidebarOpen ? "<<" : ">>"}
         </button>
 
-        <div className="mt-10 flex flex-col gap-2 overflow-y-auto">
+        <div className="mt-10 flex-1 flex flex-col gap-2 overflow-y-auto pr-1">
           {team.map(player => (
             <div
               key={player.id}
@@ -84,10 +88,7 @@ export default function Dashboard() {
               {sidebarOpen && (
                 <div className="text-xs flex-1">
                   <div className="font-bold">{player.name}</div>
-                  <div className="text-gray-400">
-                    #{player.number} - {player.position}
-                  </div>
-                  {/* POWER BAR */}
+                  <div className="text-gray-400">#{player.number} - {player.position}</div>
                   <div className="mt-1 w-full bg-gray-700 h-2 rounded overflow-hidden">
                     <div
                       className="h-full rounded transition-all duration-500 bg-cyan-500"
@@ -102,71 +103,30 @@ export default function Dashboard() {
       </div>
 
       {/* MAIN CONTENT */}
-      <div
-        className={`flex-1 p-4 transition-all duration-300
-        ${sidebarOpen ? "ml-6" : "ml-8"}`}
-      >
-        {/* GRID LAYOUT */}
+      <div className={`flex-1 p-4 transition-all duration-300
+        ${sidebarOpen ? "ml-6" : "ml-8"}`}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-11 w-full">
 
           {/* STATS COLUMN */}
           <div className="lg:col-span-5 flex flex-col gap-4">
-
-            {/* PLAYER CARD */}
-            <div className="bg-gray-800 p-3 rounded">
-              <div className="flex items-center gap-3">
-                <img
-                  src={selected.image}
-                  className="w-12 h-12 rounded-full border-2 border-cyan-400"
-                />
-                <div className="flex-1 text-xs">
-                  <div className="font-bold">{selected.name}</div>
-                  <div className="text-gray-400">
-                    #{selected.number} - {selected.position}
-                  </div>
-                  {/* POWER BAR */}
-                  <div className="mt-1 w-full bg-gray-700 h-2 rounded overflow-hidden">
-                    <div
-                      className="h-full rounded transition-all duration-500 bg-cyan-500"
-                      style={{ width: `${selected.power}%` }}
-                    />
-                  </div>
+            <div className="bg-gray-800 p-3 rounded flex items-center gap-3">
+              <img src={selected.image} className="w-12 h-12 rounded-full border-2 border-cyan-400"/>
+              <div className="flex-1 text-xs">
+                <div className="font-bold">{selected.name}</div>
+                <div className="text-gray-400">#{selected.number} - {selected.position}</div>
+                <div className="mt-1 w-full bg-gray-700 h-2 rounded overflow-hidden">
+                  <div
+                    className="h-full rounded transition-all duration-500 bg-cyan-500"
+                    style={{ width: `${selected.power}%` }}
+                  />
                 </div>
-                <button className="bg-cyan-600 px-3 py-1 rounded text-xs">
-                  FULL MATCH
-                </button>
               </div>
+              <button className="bg-cyan-600 px-3 py-1 rounded text-xs">FULL MATCH</button>
             </div>
 
-            {/* CHARTS */}
-            <StatBlock
-              title="Speed (km/h)"
-              data={history?.map(h => Math.max(0, h.speed))}
-              labels={labels}
-              color="#3b82f6"
-              full={speedFull}
-              last={speed5}
-              noNegative={true}
-            />
-
-            <StatBlock
-              title="Acceleration"
-              data={history?.map(h => h.acceleration)}
-              labels={labels}
-              color="#22c55e"
-              full={accFull}
-              last={acc5}
-            />
-
-            <StatBlock
-              title="Heart Rate"
-              data={history?.map(h => Math.max(0, h.heartRate))}
-              labels={labels}
-              color="#ef4444"
-              full={hrFull}
-              last={hr5}
-              noNegative={true}
-            />
+            <StatBlock title="Speed (km/h)" data={speedData} labels={labels} color="#3b82f6" full={speedFull} last={speed5} noNegative={true}/>
+            <StatBlock title="Acceleration" data={accData} labels={labels} color="#22c55e" full={accFull} last={acc5}/>
+            <StatBlock title="Heart Rate" data={hrData} labels={labels} color="#ef4444" full={hrFull} last={hr5} noNegative={true}/>
           </div>
 
           {/* HEATMAP COLUMN */}
